@@ -1,33 +1,32 @@
-import { MarkdownView, Platform, Plugin, TFile } from "obsidian";
-import type { ClickToEditSettings } from "./settings";
+import { MarkdownView, type Plugin, TFile } from "obsidian";
+import { type ClickToEditSettings, isDisabled } from "./settings";
+import { setViewMode } from "./view-mode";
 
 export function registerReaderModeOnOpen(
 	plugin: Plugin,
 	getSettings: () => ClickToEditSettings
 ): void {
 	plugin.registerEvent(
-		plugin.app.workspace.on("file-open", async (file) => {
+		plugin.app.workspace.on("file-open", (file) => {
 			const settings = getSettings();
-			if (settings.disableOnMobile && Platform.isMobile) return;
+			if (isDisabled(settings)) return;
 			if (!settings.openInReaderMode) return;
-			if (!file || !(file instanceof TFile)) return;
-			if (file.extension !== "md") return;
+			if (!(file instanceof TFile) || file.extension !== "md") return;
 
 			const view = plugin.app.workspace.getActiveViewOfType(MarkdownView);
 			if (!view || view.file?.path !== file.path) return;
+			if (settings.skipEmptyNotes && isNoteEmpty(view)) return;
 
-			if (settings.skipEmptyNotes) {
-				const content = view.editor?.getValue() ?? "";
-				if (content.trim().length === 0) return;
-			}
-
-			const state = view.getState();
-			if (state.mode === "preview") return;
-
-			await view.setState(
-				{ ...state, mode: "preview" },
-				{ history: false }
-			);
+			void setViewMode(view, "preview");
 		})
 	);
+}
+
+function isNoteEmpty(view: MarkdownView): boolean {
+	const editor = view.editor;
+	if (!editor) return true;
+	for (let i = 0; i <= editor.lastLine(); i++) {
+		if (editor.getLine(i).trim().length > 0) return false;
+	}
+	return true;
 }

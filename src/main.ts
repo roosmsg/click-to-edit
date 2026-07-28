@@ -6,6 +6,7 @@ import {
 } from "./settings";
 import { registerReaderModeOnOpen } from "./reader-mode";
 import { registerClickToEdit } from "./click-handler";
+import { setViewMode } from "./view-mode";
 
 export default class ClickToEditPlugin extends Plugin {
 	settings: ClickToEditSettings = DEFAULT_SETTINGS;
@@ -22,14 +23,8 @@ export default class ClickToEditPlugin extends Plugin {
 			checkCallback: (checking) => {
 				const view =
 					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (!view) return false;
-				const state = view.getState();
-				if (state.mode === "preview") return false;
-				if (checking) return true;
-				void view.setState(
-					{ ...state, mode: "preview" },
-					{ history: false }
-				);
+				if (!view || view.getMode() === "preview") return false;
+				if (!checking) void setViewMode(view, "preview");
 				return true;
 			},
 		});
@@ -41,7 +36,7 @@ export default class ClickToEditPlugin extends Plugin {
 		const data = (await this.loadData()) as
 			| Partial<ClickToEditSettings>
 			| null;
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, data ?? {});
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
 	}
 
 	async saveSettings(): Promise<void> {

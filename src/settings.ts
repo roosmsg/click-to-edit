@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Platform, PluginSettingTab, Setting } from "obsidian";
 import type ClickToEditPlugin from "./main";
 
 export type CursorPosition = "bottom" | "top" | "click";
@@ -10,6 +10,11 @@ export interface ClickToEditSettings {
 	clickTrigger: ClickTrigger;
 	cursorPosition: CursorPosition;
 	disableOnMobile: boolean;
+}
+
+/** Whether the plugin's behavior is switched off for this device. */
+export function isDisabled(settings: ClickToEditSettings): boolean {
+	return settings.disableOnMobile && Platform.isMobile;
 }
 
 export const DEFAULT_SETTINGS: ClickToEditSettings = {
